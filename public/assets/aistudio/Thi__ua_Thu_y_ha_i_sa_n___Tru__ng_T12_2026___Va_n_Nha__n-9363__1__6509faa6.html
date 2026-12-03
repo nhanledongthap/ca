@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thi đua Thủy hải sản &amp; Trứng T12/2026 – Văn Nhẩn-9363</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#f3f7f2;--card:#fff;--tx:#1d2b22;--mut:#5d6f63;--br:#d5e0d6;--pri:#1f6b3a;--ok:#d9f2df;--no:#fde0e0;--gold:#fff3c4}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121a15;--card:#1b261f;--tx:#e6efe8;--mut:#9fb2a5;--br:#2f4034;--pri:#5fcf86;--ok:#1f4a2c;--no:#552628;--gold:#5a4a14}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Arial,Helvetica,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px;color:var(--pri)}.sub{color:var(--mut);margin-bottom:14px}
+#drop{border:2px dashed var(--pri);border-radius:12px;padding:22px;text-align:center;background:var(--card);cursor:pointer}
+#drop.on{background:var(--ok)}#drop b{color:var(--pri)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.c{background:var(--card);border:1px solid var(--br);border-radius:10px;padding:10px 12px}.c small{color:var(--mut)}.c div{font-size:20px;font-weight:700}
+h2{font-size:16px;margin:18px 0 8px}
+.w{overflow-x:auto;background:var(--card);border:1px solid var(--br);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th{background:var(--pri);color:#fff;padding:7px 6px;font-size:12px;text-align:center}
+td{padding:6px;border-top:1px solid var(--br);vertical-align:top}.n{text-align:right;white-space:nowrap}.m{text-align:center}
+tr.h td{background:var(--gold)}.ok{background:var(--ok)}.no{background:var(--no)}
+.msg{margin-top:10px;color:var(--mut)}.err{color:#c0392b;font-weight:700}
+.bar{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:700 14px Arial,Helvetica,sans-serif;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}#pv img{max-width:100%;border:1px solid var(--br);border-radius:8px}
+#cap{background:var(--bg);padding:12px}.snap #cap{width:1160px;box-sizing:border-box}.snap .w{overflow:visible}
+</style></head><body><main>
+<div id="drop"><b>Kéo thả file báo cáo “LÃI GỘP - SẢN LƯỢNG NH FRESH” (.xlsx) vào đây</b><br>hoặc bấm để chọn file<input id="f" type="file" accept=".xlsx" hidden></div>
+<div class="msg" id="msg">Chưa có dữ liệu. Hãy tải file báo cáo ngày lên.</div>
+<div class="bar"><button id="shot" disabled>📷 Chụp hình báo cáo</button><span class="msg" id="sm" style="margin:0"></span></div>
+<div id="pv"></div>
+<div id="cap"><h1>Thi đua Thủy hải sản &amp; Trứng – Tháng 12/2026</h1>
+<div class="sub">Khu vực Văn Nhẩn-9363 · Điều kiện: %bán được TB Cá+Trứng &gt; 96% và doanh thu T12 &gt; T11</div>
+<div id="out"></div></div>
+</main>
+<script>
+// Mốc T11 của 21 siêu thị: [MST, tên, DT Cá, DT Trứng]
+const B=[[30455,'Văn Giáo',23619162,46478361],[35562,'Chợ Tà Đảnh',51983834,21025442],[35547,'Chợ Cô Tô',27641381,13932556],[29756,'Chợ Kênh 7',51521062,11987913],[9376,'Lương An Trà (Giồng Cát)',37570866,17182129],[5118,'Thửa 17 Vĩnh Bình',51248512,20363908],[6119,'Thửa 368 Tri Tôn',139918033,51451124],[6220,'Thửa 206 Nhà Bàng',185195273,43303329],[27944,'Vĩnh Gia',68468667,12348834],[8873,'An Hảo',44624293,25679839],[15033,'Bình Đức',32125808,12514553],[7140,'Ngô Tự Lợi (Ba Chúc)',75094559,29221378],[30256,'Cần Đăng',92771483,34886197],[5806,'Lô 17 Chi Lăng',115732088,41536364],[9307,'Mỹ Hòa Hưng',44571365,16304379],[10070,'Thạnh Mỹ Tây',72873886,19658434],[4687,'Thửa 1615 Mỹ Quý',87361621,32969527],[8653,'Trần Hưng Đạo',87093239,53529091],[5019,'Thửa 74 Tịnh Biên',86731774,32035192],[4684,'Thửa 145 Vĩnh Thuận (Chợ Vịnh Tre)',36194122,19350351],[50118,'Chợ Tân Tuyến',8161994,1104762]];
+const TH=.96,PZ={1:['Giải Nhất',2e6],2:['Giải Nhì',1.5e6],3:['Giải Ba',1e6],4:['Giải Khuyến khích',5e5],5:['Giải Khuyến khích',5e5],6:['Giải Khuyến khích',5e5]};
+const VB={1:['Giải Vàng',1e6],2:['Giải Bạc',5e5]};
+const $=id=>document.getElementById(id),pc=(v,d=1)=>(v*100).toFixed(d).replace('.',',')+'%',vnd=v=>Math.round(v).toLocaleString('vi-VN');
+function parse(wb,name){
+ const ws=wb.Sheets['ST'];if(!ws)throw new Error('Không thấy sheet “ST” trong file.');
+ const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:null}),m={};
+ a.forEach(r=>{if(r&&r[2]!=null)m[r[2]]=r});
+ const fm=name.match(/(\d{4})(\d{2})(\d{2})/),dt=fm?new Date(+fm[1],+fm[2]-1,+fm[3]-1):null,
+ d=dt?String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0'):name;
+ const rows=[];B.forEach(b=>{const r=m[b[0]];if(r)rows.push({mst:b[0],ten:b[1],c:+r[17],t:+r[35],gc:+r[14],gt:+r[32]})});
+ return{date:d,rows,miss:B.length-rows.length}}
+function calc(rows){
+ const L=rows.map(x=>{const b=B.find(q=>q[0]==x.mst),t11=b[2]+b[3],t12=b[2]*(1+x.gc)+b[3]*(1+x.gt),avg=(x.c+x.t)/2;
+  return{...x,avg,t11,t12,g:t12/t11-1,k1:avg>TH,k2:t12>t11,prize:[],money:0}});
+ L.forEach(x=>x.ok=x.k1&&x.k2);
+ const E=L.filter(x=>x.ok).sort((a,b)=>b.g-a.g);E.forEach((x,i)=>{x.hg=i+1;if(PZ[i+1]){x.prize.push(PZ[i+1][0]);x.money+=PZ[i+1][1]}});
+ const A=[...L].sort((a,b)=>b.avg-a.avg);A.forEach((x,i)=>{x.hb=i+1;if(VB[i+1]){x.prize.push(VB[i+1][0]);x.money+=VB[i+1][1]}});
+ const s2=A[1].avg,g6=E.length>=6?E[5].g:null;
+ L.forEach(x=>{const p=[];
+  if(x.prize.length)p.push('ĐANG GIỮ: '+x.prize.join(' + ')+'.');
+  if(!x.k1)p.push('Thiếu '+((TH-x.avg)*100).toFixed(1).replace('.',',')+' điểm % bán được (ĐK1).');
+  if(!x.k2)p.push('Thiếu '+((x.t11-x.t12)/1e6).toFixed(1).replace('.',',')+' triệu DT để vượt T11 (ĐK2).');
+  if(x.ok&&!PZ[x.hg])p.push('Đủ ĐK, hạng '+x.hg+' tăng trưởng, chưa vào Top 6.'+(g6!=null?' Cần ≥ '+pc(g6)+' để vào Top 6.':''));
+  if(x.hb>2)p.push('Cách Giải Bạc '+((s2-x.avg)*100).toFixed(1).replace('.',',')+' điểm %.');
+  x.note=p.join(' ')});
+ return L}
+let cur='';
+function render(d){cur=d.date;$('shot').disabled=false;
+ const L=calc(d.rows).sort((a,b)=>b.money-a.money||(b.ok-a.ok)||b.g-a.g);
+ const tot=L.reduce((s,x)=>s+x.money,0),avg=L.reduce((s,x)=>s+x.avg,0)/L.length;
+ const prizes=[...Object.values(PZ).map((v,i)=>[i<3?v[0]:v[0]+' (Top '+(i+1)+')',L.find(x=>x.hg==i+1)]),['Giải Vàng',L.find(x=>x.hb==1)],['Giải Bạc',L.find(x=>x.hb==2)]];
+ $('out').innerHTML=`<div class="cards">
+ <div class="c"><small>Số liệu đến ngày</small><div>${d.date}</div></div>
+ <div class="c"><small>Tiền thưởng đang giữ</small><div>${vnd(tot)}đ</div></div>
+ <div class="c"><small>ST đạt ĐK1 / ĐK2</small><div>${L.filter(x=>x.k1).length} / ${L.filter(x=>x.k2).length}</div></div>
+ <div class="c"><small>ST đủ cả 2 điều kiện</small><div>${L.filter(x=>x.ok).length} / ${L.length}</div></div>
+ <div class="c"><small>TB %bán được khu vực</small><div>${pc(avg)}</div></div></div>
+ <h2>Ai đang giữ giải</h2><div class="w"><table><tr><th>Giải</th><th>Siêu thị</th><th>Chỉ số</th></tr>${prizes.map(([n,x])=>`<tr><td>${n}</td><td>${x?x.ten:'<i>chưa có</i>'}</td><td>${x?(n.match(/Vàng|Bạc/)?'TB '+pc(x.avg):'Tăng trưởng '+pc(x.g)):''}</td></tr>`).join('')}</table></div>
+ <h2>Bảng xếp hạng chi tiết</h2><div class="w"><table><tr><th>Siêu thị</th><th>%Cá</th><th>%Trứng</th><th>TB</th><th>ĐK1</th><th>DT T11 (đ)</th><th>DT T12 dự kiến (đ)</th><th>Tăng trưởng</th><th>ĐK2</th><th>Hạng TT</th><th>Hạng %BĐ</th><th>Thưởng (đ)</th><th>Đánh giá</th></tr>
+ ${L.map(x=>`<tr class="${x.money?'h':''}"><td>${x.ten}</td><td class="n">${pc(x.c,0)}</td><td class="n">${pc(x.t,0)}</td><td class="n">${pc(x.avg)}</td><td class="m ${x.k1?'ok':'no'}">${x.k1?'Đạt':'Chưa'}</td><td class="n">${vnd(x.t11)}</td><td class="n">${vnd(x.t12)}</td><td class="n">${pc(x.g)}</td><td class="m ${x.k2?'ok':'no'}">${x.k2?'Đạt':'Chưa'}</td><td class="m">${x.hg||'–'}</td><td class="m">${x.hb}</td><td class="n">${x.money?vnd(x.money):''}</td><td>${x.note}</td></tr>`).join('')}</table></div>
+ <div class="msg">DT T12 là số dự kiến = DT T11 × (1 + %±DT so T11 trong báo cáo), tính riêng Cá và Trứng. Tăng trưởng xếp hạng theo %. %bán được là lũy kế từ đầu tháng.</div>`;
+ $('msg').innerHTML=d.miss?`<span class="err">Chỉ tìm thấy ${d.rows.length}/21 siêu thị trong file.</span>`:'Đã nạp file thành công. Tải file mới để cập nhật.'}
+async function snap(){
+ const b=$('shot'),sm=$('sm');b.disabled=true;sm.textContent='Đang chụp…';$('pv').innerHTML='';
+ document.body.classList.add('snap');
+ try{
+  await new Promise(r=>setTimeout(r,80));
+  const cv=await html2canvas($('cap'),{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor,windowWidth:1200});
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png')),name='thi-dua-T12-'+cur.replace('/','-')+'.png';
+  let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:blob});sm.textContent='Đã lưu hình '+name}
+   catch(e){sm.textContent=e&&e.code==='declined'?'Bạn đã huỷ lưu hình.':'Không lưu được hình ('+((e&&e.code)||'lỗi')+').'}}
+  else{$('pv').innerHTML='<div class="msg">Nhấn giữ vào hình để lưu hoặc chia sẻ:</div><img alt="Báo cáo thi đua" src="'+cv.toDataURL('image/png')+'">';sm.textContent=''}
+ }catch(e){sm.textContent='Lỗi chụp hình: '+e.message}
+ finally{document.body.classList.remove('snap');b.disabled=false}}
+$('shot').onclick=snap;
+async function load(file){
+ try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),d=parse(wb,file.name);render(d);
+  try{localStorage.setItem('td12',JSON.stringify(d))}catch(e){}}
+ catch(e){$('msg').innerHTML='<span class="err">Lỗi: '+e.message+'</span>'}}
+const dz=$('drop'),fi=$('f');
+dz.onclick=()=>fi.click();fi.onchange=()=>fi.files[0]&&load(fi.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])};
+try{const s=localStorage.getItem('td12');if(s){render(JSON.parse(s));$('msg').textContent='Đang hiển thị dữ liệu lần tải gần nhất. Tải file mới để cập nhật.'}}catch(e){}
+</script></body></html>
