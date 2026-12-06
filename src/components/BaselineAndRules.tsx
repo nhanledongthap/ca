@@ -7,7 +7,11 @@ import {
   STORES_T11,
 } from '../lib/competition';
 
-export function BaselineAndRules() {
+interface BaselineAndRulesProps {
+  onSelectStoreMst?: (mst: number) => void;
+}
+
+export function BaselineAndRules({ onSelectStoreMst }: BaselineAndRulesProps) {
   const [query, setQuery] = useState('');
 
   const filteredStores = useMemo(() => {
@@ -88,8 +92,11 @@ export function BaselineAndRules() {
 
             <div>
               <div className="font-semibold text-[#16221A] dark:text-[#ECF4EE]">
-                Giải % Bán được cao nhất toàn khu vực
+                Giải % Bán được cao nhất (phải đạt đủ ĐK1 &amp; ĐK2)
               </div>
+              <p className="mt-1 text-xs text-[#566A5C] dark:text-[#9BB0A1]">
+                Chỉ xét trao Top 2 giải cho các siêu thị đạt đủ cả 2 điều kiện; nếu không đạt chỉ xếp hạng.
+              </p>
               <div className="mt-2 divide-y divide-[#EEF3EE] rounded-lg border border-[#E6EDE7] dark:divide-[#243228] dark:border-[#243228]">
                 {[1, 2].map((rank) => (
                   <div
@@ -97,7 +104,7 @@ export function BaselineAndRules() {
                     className="flex items-center justify-between px-3 py-2 text-sm"
                   >
                     <span className="text-[#2D3E33] dark:text-[#D5E2D9]">
-                      {SELL_THROUGH_PRIZES[rank][0]} (Top {rank} %BĐ TB)
+                      {SELL_THROUGH_PRIZES[rank][0]} (Top {rank} %BĐ đạt 2 ĐK)
                     </span>
                     <span className="font-mono font-semibold tabular-nums text-[#B45309] dark:text-[#FBBF24]">
                       {formatVnd(SELL_THROUGH_PRIZES[rank][1])}đ
@@ -175,7 +182,17 @@ export function BaselineAndRules() {
                         {s.mst}
                       </td>
                       <td className="px-3 py-2 font-medium text-[#16221A] dark:text-[#ECF4EE]">
-                        {s.ten}
+                        {onSelectStoreMst ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectStoreMst(s.mst)}
+                            className="text-left font-medium text-[#166534] underline-offset-2 hover:underline cursor-pointer dark:text-[#4ADE80]"
+                          >
+                            {s.ten}
+                          </button>
+                        ) : (
+                          s.ten
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-xs tabular-nums text-[#3C4E42] dark:text-[#C4D6C9]">
                         {formatVnd(s.dtCaT11)}

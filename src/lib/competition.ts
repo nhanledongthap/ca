@@ -27,6 +27,10 @@ export interface ParsedReport {
 
 export interface CalculatedStoreRow extends RawStoreRow {
   avg: number;
+  caT11: number;
+  trungT11: number;
+  caT12: number;
+  trungT12: number;
   t11: number;
   t12: number;
   g: number;
@@ -35,6 +39,7 @@ export interface CalculatedStoreRow extends RawStoreRow {
   ok: boolean;
   hg?: number;
   hb: number;
+  hbEligible?: number;
   prize: string[];
   money: number;
   note: string;
@@ -45,6 +50,21 @@ export interface PrizeSlot {
   amount: number;
   type: 'growth' | 'sell';
   winner: CalculatedStoreRow | undefined;
+}
+
+export interface LeaderboardSummary {
+  list: CalculatedStoreRow[];
+  prizeSlots: PrizeSlot[];
+  totalMoney: number;
+  avgSellThrough: number;
+  passK1Count: number;
+  passK2Count: number;
+  passBothCount: number;
+  top6GrowthThreshold: number | null;
+  top1GrowthThreshold: number | null;
+  silverSellThreshold: number | null;
+  goldSellThreshold: number | null;
+  eligibleGrowthCount: number;
 }
 
 export const STORES_T11: StoreBaseline[] = [
@@ -72,6 +92,7 @@ export const STORES_T11: StoreBaseline[] = [
 ];
 
 export const SELL_THROUGH_THRESHOLD = 0.96;
+export const DAYS_IN_DEC = 31;
 
 export const GROWTH_PRIZES: Record<number, [string, number]> = {
   1: ['Giải Nhất', 2_000_000],
@@ -98,6 +119,31 @@ export function formatSignedPct(v: number, decimals = 1): string {
 
 export function formatVnd(v: number): string {
   return Math.round(v).toLocaleString('vi-VN');
+}
+
+export function parseReportDays(dateStr: string): {
+  daysElapsed: number;
+  remainingDays: number;
+  totalDays: number;
+  isEstimatedDate: boolean;
+} {
+  const m = dateStr.match(/^(\d{1,2})\/(\d{1,2})$/);
+  if (m) {
+    const day = Math.min(DAYS_IN_DEC, Math.max(1, Number(m[1])));
+    return {
+      daysElapsed: day,
+      remainingDays: Math.max(0, DAYS_IN_DEC - day),
+      totalDays: DAYS_IN_DEC,
+      isEstimatedDate: false,
+    };
+  }
+  const fallbackDay = Math.min(DAYS_IN_DEC, Math.max(1, new Date().getDate()));
+  return {
+    daysElapsed: fallbackDay,
+    remainingDays: Math.max(0, DAYS_IN_DEC - fallbackDay),
+    totalDays: DAYS_IN_DEC,
+    isEstimatedDate: true,
+  };
 }
 
 export async function parseReportFile(file: File): Promise<ParsedReport> {
@@ -161,19 +207,15 @@ export async function parseReportFile(file: File): Promise<ParsedReport> {
   };
 }
 
-export function calculateLeaderboard(rows: RawStoreRow[]): {
-  list: CalculatedStoreRow[];
-  prizeSlots: PrizeSlot[];
-  totalMoney: number;
-  avgSellThrough: number;
-  passK1Count: number;
-  passK2Count: number;
-  passBothCount: number;
-} {
+export function calculateLeaderboard(rows: RawStoreRow[]): LeaderboardSummary {
   const list: CalculatedStoreRow[] = rows.map((x) => {
     const b = STORES_T11.find((q) => q.mst === x.mst);
-    const t11 = b ? b.dtCaT11 + b.dtTrungT11 : 0;
-    const t12 = b ? b.dtCaT11 * (1 + x.gc) + b.dtTrungT11 * (1 + x.gt) : 0;
+    const caT11 = b ? b.dtCaT11 : 0;
+    const trungT11 = b ? b.dtTrungT11 : 0;
+    const caT12 = caT11 * (1 + x.gc);
+    const trungT12 = trungT11 * (1 + x.gt);
+    const t11 = caT11 + trungT11;
+    const t12 = caT12 + trungT12;
     const avg = (x.c + x.t) / 2;
     const g = t11 > 0 ? t12 / t11 - 1 : 0;
     const k1 = avg > SELL_THROUGH_THRESHOLD;
@@ -182,6 +224,10 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
     return {
       ...x,
       avg,
+      caT11,
+      trungT11,
+      caT12,
+      trungT12,
       t11,
       t12,
       g,
@@ -195,8 +241,9 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
     };
   });
 
-  const eligible = list.filter((x) => x.ok).sort((a, b) => b.g - a.g);
-  eligible.forEach((x, idx) => {
+  // Giải Tăng trưởng: chỉ xét các ST đạt đủ 2 điều kiện (ĐK1 & ĐK2)
+  const eligibleGrowth = list.filter((x) => x.ok).sort((a, b) => b.g - a.g);
+  eligibleGrowth.forEach((x, idx) => {
     const rank = idx + 1;
     x.hg = rank;
     const pz = GROWTH_PRIZES[rank];
@@ -206,10 +253,17 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
     }
   });
 
-  const byAvg = [...list].sort((a, b) => b.avg - a.avg);
-  byAvg.forEach((x, idx) => {
+  // Xếp hạng % bán được chung cho tất cả 21 siêu thị
+  const byAvgAll = [...list].sort((a, b) => b.avg - a.avg);
+  byAvgAll.forEach((x, idx) => {
+    x.hb = idx + 1;
+  });
+
+  // Giải Vàng / Giải Bạc (% Bán được cao nhất): cũng phải đạt đủ 2 điều kiện mới lấy Top 2
+  const eligibleByAvg = list.filter((x) => x.ok).sort((a, b) => b.avg - a.avg);
+  eligibleByAvg.forEach((x, idx) => {
     const rank = idx + 1;
-    x.hb = rank;
+    x.hbEligible = rank;
     const vb = SELL_THROUGH_PRIZES[rank];
     if (vb) {
       x.prize.push(vb[0]);
@@ -217,8 +271,10 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
     }
   });
 
-  const silverAvg = byAvg[1]?.avg ?? byAvg[0]?.avg ?? 0;
-  const rank6Growth = eligible.length >= 6 ? eligible[5].g : null;
+  const silverAvg = eligibleByAvg.length >= 2 ? eligibleByAvg[1].avg : null;
+  const goldAvg = eligibleByAvg.length >= 1 ? eligibleByAvg[0].avg : null;
+  const rank6Growth = eligibleGrowth.length >= 6 ? eligibleGrowth[5].g : null;
+  const rank1Growth = eligibleGrowth.length >= 1 ? eligibleGrowth[0].g : null;
 
   for (const x of list) {
     const parts: string[] = [];
@@ -233,6 +289,9 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
       const diffTrieu = ((x.t11 - x.t12) / 1e6).toFixed(1).replace('.', ',');
       parts.push(`Thiếu ${diffTrieu} triệu DT để vượt T11 (ĐK2).`);
     }
+    if (!x.ok && x.hb <= 2) {
+      parts.push(`Hạng ${x.hb} %BĐ toàn khu vực nhưng chưa đủ 2 ĐK nên chỉ xếp hạng, chưa nhận Giải Vàng/Bạc.`);
+    }
     if (x.ok && x.hg && !GROWTH_PRIZES[x.hg]) {
       parts.push(
         `Đủ ĐK, hạng ${x.hg} tăng trưởng, chưa vào Top 6.${
@@ -240,7 +299,7 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
         }`
       );
     }
-    if (x.hb > 2 && byAvg.length >= 2) {
+    if (x.ok && (!x.hbEligible || x.hbEligible > 2) && silverAvg !== null && silverAvg > x.avg) {
       const diffSilver = ((silverAvg - x.avg) * 100).toFixed(1).replace('.', ',');
       parts.push(`Cách Giải Bạc ${diffSilver} điểm %.`);
     }
@@ -265,13 +324,13 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
       label: 'Giải Vàng',
       amount: 1_000_000,
       type: 'sell',
-      winner: sortedDefault.find((x) => x.hb === 1),
+      winner: eligibleByAvg[0],
     },
     {
       label: 'Giải Bạc',
       amount: 500_000,
       type: 'sell',
-      winner: sortedDefault.find((x) => x.hb === 2),
+      winner: eligibleByAvg[1],
     },
   ];
 
@@ -289,6 +348,11 @@ export function calculateLeaderboard(rows: RawStoreRow[]): {
     passK1Count: sortedDefault.filter((x) => x.k1).length,
     passK2Count: sortedDefault.filter((x) => x.k2).length,
     passBothCount: sortedDefault.filter((x) => x.ok).length,
+    top6GrowthThreshold: rank6Growth,
+    top1GrowthThreshold: rank1Growth,
+    silverSellThreshold: silverAvg,
+    goldSellThreshold: goldAvg,
+    eligibleGrowthCount: eligibleGrowth.length,
   };
 }
 
@@ -315,8 +379,8 @@ export function buildZaloSummary(report: ParsedReport): string {
 }
 
 export const SAMPLE_REPORT: ParsedReport = {
-  date: '02/12',
-  fileName: 'LÃI GỘP - SẢN LƯỢNG NH FRESH 20261203 (Dữ liệu mẫu).xlsx',
+  date: '05/12',
+  fileName: 'LÃI GỘP - SẢN LƯỢNG NH FRESH 20261206 (Dữ liệu mẫu).xlsx',
   miss: 0,
   isSample: true,
   rows: [

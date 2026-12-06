@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BaselineAndRules } from './components/BaselineAndRules';
 import { SnapshotSheet } from './components/SnapshotSheet';
+import { StoreDetailModal } from './components/StoreDetailModal';
 import { TopBar } from './components/TopBar';
 import {
   buildZaloSummary,
@@ -77,6 +78,8 @@ export default function App() {
   const [sortKey, setSortKey] = useState<SortKey>('default');
   const [sortAsc, setSortAsc] = useState(false);
 
+  const [selectedStoreMst, setSelectedStoreMst] = useState<number | null>(null);
+
   const [isCapturing, setIsCapturing] = useState(false);
   const [capturedDataUrl, setCapturedDataUrl] = useState<string | null>(null);
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
@@ -103,6 +106,11 @@ export default function App() {
     if (!report) return null;
     return calculateLeaderboard(report.rows);
   }, [report]);
+
+  const selectedStore = useMemo(() => {
+    if (!computed || selectedStoreMst === null) return null;
+    return computed.list.find((s) => s.mst === selectedStoreMst) ?? null;
+  }, [computed, selectedStoreMst]);
 
   const filteredAndSortedRows = useMemo(() => {
     if (!computed) return [];
@@ -151,6 +159,7 @@ export default function App() {
     try {
       const parsed = await parseReportFile(file);
       setReport(parsed);
+      setSelectedStoreMst(null);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       } catch {
@@ -161,6 +170,7 @@ export default function App() {
       } else {
         setStatusMsg(`Đã nạp báo cáo ngày ${parsed.date} thành công (${parsed.rows.length}/21 siêu thị).`);
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Không đọc được file Excel.';
       setErrorMsg(message);
@@ -178,12 +188,14 @@ export default function App() {
     setCapturedDataUrl(null);
     setCapturedBlob(null);
     setCaptureMsg(null);
+    setSelectedStoreMst(null);
     setReport(SAMPLE_REPORT);
     setStatusMsg('Đang hiển thị dữ liệu mẫu để xem thử giao diện. Hãy tải file Excel thật để cập nhật.');
   };
 
   const handleClearReport = () => {
     setReport(null);
+    setSelectedStoreMst(null);
     setErrorMsg(null);
     setStatusMsg(null);
     setCapturedDataUrl(null);
@@ -347,7 +359,7 @@ export default function App() {
                 Thi đua Thủy hải sản &amp; Trứng
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-[#4A5D50] dark:text-[#A3B5A8]">
-                Điều kiện xét giải: % bán được TB Cá + Trứng &gt; 96,0% và Doanh thu T12 dự kiến &gt; Doanh thu T11.
+                Điều kiện xét giải: % bán được TB Cá + Trứng &gt; 96,0% và Doanh thu T12 dự kiến &gt; Doanh thu T11 (áp dụng cho cả Giải Tăng trưởng và Giải % Bán được cao nhất).
               </p>
             </div>
 
@@ -373,66 +385,25 @@ export default function App() {
             </div>
           </div>
 
-          {/* Dropzone */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={openFilePicker}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openFilePicker();
-              }
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              const file = e.dataTransfer.files?.[0];
-              if (file) void handleFile(file);
-            }}
-            className={`mt-5 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-7 text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] ${
-              isDragging
-                ? 'border-[#166534] bg-[#DCFCE7]/60 dark:border-[#4ADE80] dark:bg-[#193322]'
-                : 'border-[#B9CBBF] bg-white hover:border-[#166534] hover:bg-[#F9FBF9] dark:border-[#2F4235] dark:bg-[#141E17] dark:hover:border-[#4ADE80] dark:hover:bg-[#18241C]'
-            }`}
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#EAF4EC] text-[#166534] dark:bg-[#1E3525] dark:text-[#4ADE80]">
-              <FileSpreadsheet className="h-5 w-5" />
-            </div>
-            <p className="mt-3 text-sm font-semibold text-[#16221A] dark:text-[#ECF4EE]">
-              {isParsing
-                ? 'Đang phân tích dữ liệu báo cáo...'
-                : 'Kéo thả file báo cáo “LÃI GỘP - SẢN LƯỢNG NH FRESH” (.xlsx) vào đây'}
-            </p>
-            <p className="mt-1 text-xs text-[#566A5C] dark:text-[#9BB0A1]">
-              Hoặc bấm vào khung này để chọn file từ máy tính / điện thoại · Dữ liệu xử lý trực tiếp trên trình duyệt
-            </p>
-          </div>
-
           {/* Feedback / Action Bar */}
           {(errorMsg || statusMsg || report) && (
-            <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#DCE5DD] bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#243228] dark:bg-[#141E17]">
+            <div className="mt-5 flex flex-col gap-3 rounded-xl border border-[#DCE5DD] bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#243228] dark:bg-[#141E17]">
               <div className="min-w-0 text-sm">
                 {errorMsg ? (
                   <p className="font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">{errorMsg}</p>
                 ) : report?.isSample ? (
                   <p className="font-medium text-[#B45309] dark:text-[#FBBF24]">
-                    Đang hiển thị dữ liệu mẫu ({report.date}) để xem thử. Tải file Excel báo cáo thật để cập nhật số liệu.
+                    Đang hiển thị dữ liệu mẫu ({report.date}) để xem thử. Tải file Excel báo cáo thật ở cuối trang để cập nhật số liệu.
                   </p>
                 ) : statusMsg ? (
-                  <p className="text-[#166534] font-medium dark:text-[#4ADE80]">{statusMsg}</p>
+                  <p className="font-medium text-[#166534] dark:text-[#4ADE80]">{statusMsg}</p>
                 ) : report ? (
                   <p className="text-[#4A5D50] dark:text-[#A3B5A8]">
                     Đang hiển thị dữ liệu đã lưu gần nhất (ngày{' '}
                     <span className="font-mono font-semibold text-[#16221A] dark:text-[#ECF4EE]">
                       {report.date}
                     </span>
-                    ). Tải file mới để cập nhật.
+                    ). Tải file mới ở nút trên hoặc cuối trang để cập nhật.
                   </p>
                 ) : null}
               </div>
@@ -526,7 +497,7 @@ export default function App() {
               Chưa có dữ liệu báo cáo ngày
             </h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-[#4A5D50] dark:text-[#A3B5A8]">
-              Hãy tải lên file Excel báo cáo <span className="font-mono text-xs">LÃI GỘP - SẢN LƯỢNG NH FRESH (.xlsx)</span> để hệ thống tự động tính điểm thi đua, xếp hạng tăng trưởng và tiền thưởng cho 21 siêu thị.
+              Hãy tải lên file Excel báo cáo <span className="font-mono text-xs">LÃI GỘP - SẢN LƯỢNG NH FRESH (.xlsx)</span> (ở nút trên cùng hoặc khung tải file cuối trang) để xem xếp hạng và tiến độ từng siêu thị.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -604,7 +575,7 @@ export default function App() {
                   Ai đang giữ giải
                 </h2>
                 <span className="text-xs text-[#566A5C] dark:text-[#9BB0A1]">
-                  6 giải Tăng trưởng · 2 giải % Bán được
+                  6 giải Tăng trưởng · 2 giải % Bán được (đều phải đạt đủ 2 ĐK)
                 </span>
               </div>
 
@@ -632,9 +603,13 @@ export default function App() {
                         </td>
                         <td className="px-4 py-2.5">
                           {slot.winner ? (
-                            <span className="font-semibold text-[#16221A] dark:text-[#ECF4EE]">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedStoreMst(slot.winner!.mst)}
+                              className="text-left font-semibold text-[#166534] underline-offset-2 hover:underline cursor-pointer dark:text-[#4ADE80]"
+                            >
                               {slot.winner.ten}
-                            </span>
+                            </button>
                           ) : (
                             <span className="italic text-[#7B8F81] dark:text-[#6D8274]">
                               chưa có
@@ -663,7 +638,7 @@ export default function App() {
                     Bảng xếp hạng chi tiết
                   </h2>
                   <p className="mt-0.5 text-xs text-[#566A5C] dark:text-[#9BB0A1]">
-                    Hiển thị {filteredAndSortedRows.length} / {computed.list.length} siêu thị · Bấm tiêu đề cột để sắp xếp
+                    Hiển thị {filteredAndSortedRows.length} / {computed.list.length} siêu thị · Bấm vào tên siêu thị để xem chi tiết mục tiêu &amp; số cần bán mỗi ngày
                   </p>
                 </div>
 
@@ -797,9 +772,13 @@ export default function App() {
                           }
                         >
                           <td className="px-3 py-2 align-top">
-                            <div className="font-semibold text-[#16221A] dark:text-[#ECF4EE]">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedStoreMst(x.mst)}
+                              className="text-left font-semibold text-[#166534] underline-offset-2 hover:underline cursor-pointer dark:text-[#4ADE80]"
+                            >
                               {x.ten}
-                            </div>
+                            </button>
                             <div className="font-mono text-[11px] tabular-nums text-[#6B7F71] dark:text-[#899E90]">
                               MST {x.mst}
                             </div>
@@ -872,11 +851,79 @@ export default function App() {
 
             {/* Offscreen 1160px Report Snapshot Renderer */}
             <SnapshotSheet report={report} snapshotRef={snapshotRef} isDark={isDark} />
+
+            {/* Store Detail Modal */}
+            <StoreDetailModal
+              store={selectedStore}
+              report={report}
+              summary={computed}
+              onClose={() => setSelectedStoreMst(null)}
+            />
           </>
         )}
 
         {/* Baseline Targets & Rules */}
-        <BaselineAndRules />
+        <BaselineAndRules
+          onSelectStoreMst={report ? (mst) => setSelectedStoreMst(mst) : undefined}
+        />
+
+        {/* Upload Excel Dropzone moved to bottom of page */}
+        <section id="tai-file" className="mt-10 scroll-mt-20">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-base font-bold text-[#16221A] dark:text-[#ECF4EE]">
+              Cập nhật file báo cáo ngày
+            </h2>
+            {!report && (
+              <button
+                type="button"
+                onClick={handleLoadSample}
+                className="text-xs font-semibold text-[#166534] underline-offset-2 hover:underline cursor-pointer dark:text-[#4ADE80]"
+              >
+                Xem thử với dữ liệu mẫu
+              </button>
+            )}
+          </div>
+
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={openFilePicker}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openFilePicker();
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) void handleFile(file);
+            }}
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#166534] ${
+              isDragging
+                ? 'border-[#166534] bg-[#DCFCE7]/60 dark:border-[#4ADE80] dark:bg-[#193322]'
+                : 'border-[#B9CBBF] bg-white hover:border-[#166534] hover:bg-[#F9FBF9] dark:border-[#2F4235] dark:bg-[#141E17] dark:hover:border-[#4ADE80] dark:hover:bg-[#18241C]'
+            }`}
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#EAF4EC] text-[#166534] dark:bg-[#1E3525] dark:text-[#4ADE80]">
+              <FileSpreadsheet className="h-5 w-5" />
+            </div>
+            <p className="mt-3 text-sm font-semibold text-[#16221A] dark:text-[#ECF4EE]">
+              {isParsing
+                ? 'Đang phân tích dữ liệu báo cáo...'
+                : 'Kéo thả file báo cáo “LÃI GỘP - SẢN LƯỢNG NH FRESH” (.xlsx) vào đây'}
+            </p>
+            <p className="mt-1 text-xs text-[#566A5C] dark:text-[#9BB0A1]">
+              Hoặc bấm vào khung này để chọn file từ máy tính / điện thoại · Dữ liệu xử lý trực tiếp trên trình duyệt
+            </p>
+          </div>
+        </section>
       </main>
 
       <footer className="mt-12 border-t border-[#DCE5DD] py-6 text-center text-xs text-[#566A5C] dark:border-[#243228] dark:text-[#899E90]">
