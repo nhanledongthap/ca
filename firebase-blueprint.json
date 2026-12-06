@@ -1,0 +1,55 @@
+{
+  "entities": {
+    "CompetitionReport": {
+      "title": "CompetitionReport",
+      "description": "Latest parsed competition report for the 21 supermarkets in Van Nhan-9363 area, readable and updatable without login using strict schema validation.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Report cutoff date string (e.g., 06/12)",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Uploaded Excel filename",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "miss": {
+          "type": "integer",
+          "description": "Count of missing stores out of 21"
+        },
+        "rows": {
+          "type": "array",
+          "description": "Parsed store rows (1 to 21 items)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report doc was first created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest report upload"
+        }
+      },
+      "required": [
+        "date",
+        "fileName",
+        "miss",
+        "rows",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CompetitionReport" },
+      "description": "Public competition report document (reportId = 'latest') overwritten on each Excel upload."
+    }
+  }
+}

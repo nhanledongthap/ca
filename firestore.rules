@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStoreRow(row) {
+      return row is map
+        && row.keys().hasAll(['mst', 'ten', 'c', 't', 'gc', 'gt'])
+        && row.keys().hasOnly(['mst', 'ten', 'c', 't', 'gc', 'gt'])
+        && row.mst is int
+        && row.mst > 0
+        && row.ten is string
+        && row.ten.size() >= 1
+        && row.ten.size() <= 120
+        && row.c is number
+        && row.t is number
+        && row.gc is number
+        && row.gt is number;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['date', 'fileName', 'miss', 'rows', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'fileName', 'miss', 'rows', 'createdAt', 'updatedAt'])
+        && data.date is string
+        && data.date.size() >= 1
+        && data.date.size() <= 40
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 160
+        && data.miss is int
+        && data.miss >= 0
+        && data.miss <= 21
+        && data.rows is list
+        && data.rows.size() >= 1
+        && data.rows.size() <= 21
+        && isValidStoreRow(data.rows[0])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Shared competition report: anyone can view and overwrite the single 'latest' document with strict schema validation
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && reportId == 'latest';
+      allow list: if false;
+      allow create: if isValidId(reportId)
+        && reportId == 'latest'
+        && isValidReport(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reportId)
+        && reportId == 'latest'
+        && isValidReport(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'fileName', 'miss', 'rows', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

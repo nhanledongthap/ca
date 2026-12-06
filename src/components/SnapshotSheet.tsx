@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import {
   calculateLeaderboard,
+  formatDateTimeVi,
   formatPct,
   formatSignedPct,
   formatVnd,
@@ -75,6 +76,7 @@ export function SnapshotSheet({ report, snapshotRef, isDark }: SnapshotSheetProp
           </h1>
           <div style={{ color: muted, fontSize: '13px' }}>
             Khu vực Văn Nhẩn-9363 · Điều kiện: %bán được TB Cá+Trứng &gt; 96% và doanh thu T12 &gt; T11
+            {report.updatedAt ? ` · Cập nhật lúc: ${formatDateTimeVi(report.updatedAt)}` : ''}
             {report.isSample ? ' · Dữ liệu minh họa' : ''}
           </div>
         </div>

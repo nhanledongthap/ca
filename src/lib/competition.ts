@@ -22,7 +22,21 @@ export interface ParsedReport {
   rows: RawStoreRow[];
   miss: number;
   isSample?: boolean;
+  isShared?: boolean;
+  updatedByName?: string;
   updatedAt?: string;
+}
+
+export function formatDateTimeVi(iso?: string): string {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const dd = String(dt.getDate()).padStart(2, '0');
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const yyyy = dt.getFullYear();
+  const hh = String(dt.getHours()).padStart(2, '0');
+  const min = String(dt.getMinutes()).padStart(2, '0');
+  return `${hh}:${min} ${dd}/${mm}/${yyyy}`;
 }
 
 export interface CalculatedStoreRow extends RawStoreRow {
@@ -360,9 +374,10 @@ export function buildZaloSummary(report: ParsedReport): string {
   const { prizeSlots, totalMoney, passBothCount, list, avgSellThrough } = calculateLeaderboard(
     report.rows
   );
+  const updatedStr = formatDateTimeVi(report.updatedAt);
   const lines = [
     `THI ĐUA THỦY HẢI SẢN & TRỨNG T12/2026 – VĂN NHẨN-9363`,
-    `Số liệu đến ngày: ${report.date}${report.isSample ? ' (Dữ liệu minh họa)' : ''}`,
+    `Số liệu đến ngày: ${report.date}${report.isSample ? ' (Dữ liệu minh họa)' : ''}${updatedStr ? ` · Cập nhật: ${updatedStr}` : ''}`,
     `Đạt đủ 2 ĐK: ${passBothCount}/${list.length} ST · TB %BĐ khu vực: ${formatPct(avgSellThrough)} · Tổng thưởng đang giữ: ${formatVnd(totalMoney)}đ`,
     ``,
     `DANH SÁCH GIỮ GIẢI:`,
