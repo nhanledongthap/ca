@@ -117,6 +117,7 @@ export default function App() {
       },
       (err) => {
         console.error('Failed to subscribe latest report:', err);
+        setErrorMsg('Không kết nối được máy chủ lưu trữ dữ liệu. Vui lòng kiểm tra mạng và tải lại trang.');
         setIsLoadingShared(false);
       }
     );
@@ -585,10 +586,10 @@ export default function App() {
         ) : !report || !computed ? (
           <section className="mt-6 rounded-xl border border-[#DCE5DD] bg-white p-8 text-center dark:border-[#243228] dark:bg-[#141E17]">
             <h2 className="text-lg font-bold text-[#16221A] dark:text-[#ECF4EE]">
-              Chưa có dữ liệu báo cáo ngày
+              Máy chủ dùng chung chưa có dữ liệu
             </h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-[#4A5D50] dark:text-[#A3B5A8]">
-              Hãy tải lên file Excel báo cáo <span className="font-mono text-xs">LÃI GỘP - SẢN LƯỢNG NH FRESH (.xlsx)</span> để hệ thống lưu và hiển thị ngay cho tất cả mọi người cùng xem.
+              Bạn chỉ cần tải file Excel báo cáo <span className="font-mono text-xs">LÃI GỘP - SẢN LƯỢNG NH FRESH (.xlsx)</span> lên 1 lần — dữ liệu sẽ được lưu lại trên máy chủ để tất cả mọi người mở link trang web đều xem được ngay mà không cần tải file nữa.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button

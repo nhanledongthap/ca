@@ -2,7 +2,6 @@ import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import {
   doc,
-  getDoc,
   getDocFromServer,
   getFirestore,
   onSnapshot,
@@ -136,7 +135,11 @@ export function subscribeLatestReport(
         rows,
         isSample: false,
         isShared: true,
-        updatedAt: updatedTs ? updatedTs.toISOString() : undefined,
+        updatedAt: updatedTs
+          ? updatedTs.toISOString()
+          : snapshot.metadata.hasPendingWrites
+            ? new Date().toISOString()
+            : undefined,
       });
     },
     (error) => {
@@ -159,7 +162,7 @@ export async function saveSharedReport(report: ParsedReport): Promise<void> {
   const safeMiss = Math.min(21, Math.max(0, Math.round(Number(report.miss) || 0)));
 
   try {
-    const existingSnap = await getDoc(docRef);
+    const existingSnap = await getDocFromServer(docRef);
     if (existingSnap.exists()) {
       await updateDoc(docRef, {
         date: safeDate,
